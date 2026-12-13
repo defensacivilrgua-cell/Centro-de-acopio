@@ -115,6 +115,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
       <button class="btn" id="bGuardar">Guardar producto</button>
       <button class="btn sec" id="bLimpiar">Limpiar</button>
     </div>
+    <div class="card"><h2>Cargar una base de productos</h2>
+      <label class="btn sec" for="impCat">Importar archivo CSV</label><input type="file" id="impCat" accept=".csv,.txt,text/csv,text/comma-separated-values" hidden>
+      <button class="btn sec" id="bPlantilla">Descargar plantilla</button>
+      <p class="note">Desde Excel: Guardar como → CSV. Solo el código es obligatorio; lo que falte se pide al escanear el producto.</p></div>
     <div class="card"><h2>Catálogo (<span id="nCat">0</span>)</h2><input id="buscar" type="search" placeholder="Buscar por producto, marca o código"><div id="listaCat"></div></div>
   </section>
 
@@ -205,7 +209,8 @@ const dia=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth
 const nuevoId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
 const num=s=>Number(String(s).trim().replace(',','.'));
 const fmt=n=>n.toLocaleString('es-CL',{maximumFractionDigits:2});
-const norm=c=>{c=String(c).trim();return /^\d{12}$/.test(c)?'0'+c:c};
+const norm=c=>{c=String(c).trim();return /^\d{11,12}$/.test(c)?c.padStart(13,'0'):c};
+const incompleto=p=>!p.cat||!p.nombre||!p.marca||p.unidad==='?';
 const describe=p=>[p.contenido?fmt(p.contenido)+' '+p.unidad:'', p.pack>1?'envase de '+p.pack+' unidades':''].filter(Boolean).join(' · ')||'por unidad';
 const prodDe=d=>db.catalogo[d.codigo]||d.prod;
 const activas=()=>db.donaciones.filter(d=>!d.anulado);
@@ -238,7 +243,11 @@ function cerrarDonar(){actual=null;$('#donar').hidden=true}
 function buscarCodigo(c){
   c=norm(c);if(!c)return toast('Escriba un código',true);
   $('#manual').value='';
-  if(db.catalogo[c])return abrirDonar(c);
+  if(db.catalogo[c]){
+    if(!incompleto(db.catalogo[c]))return abrirDonar(c);
+    cerrarDonar();ver('cat');cargarFicha(c);volverADonar=true;
+    $('#fAviso').textContent='A este producto le faltan datos. Complételos una sola vez y luego anote la cantidad.';$('#fAviso').hidden=false;return;
+  }
   cerrarDonar();limpiarFicha();$('#fCod').value=c;volverADonar=true;
   $('#fAviso').textContent='Este producto aún no está en el catálogo. Complete los datos una sola vez y luego anote la cantidad.';$('#fAviso').hidden=false;
   ver('cat');
@@ -277,14 +286,18 @@ function pintarCats(sel,prod){
 }
 function limpiarFicha(){
   ['#fCod','#fMarca','#fCont','#fNuevo'].forEach(s=>$(s).value='');$('#fPack').value=1;$('#fUni').value='L';pintarCats();
-  $('#fAviso').hidden=true;$('#fTit').textContent='Agregar producto al catálogo';volverADonar=false;
+  $('#fAviso').hidden=true;$('#fTit').textContent='Agregar producto al catálogo';volverADonar=false;nombreSuelto='';
 }
 function cargarFicha(c){
   const p=db.catalogo[c];limpiarFicha();$('#fTit').textContent='Editar producto';
-  $('#fCod').value=c;pintarCats(p.cat,p.nombre);$('#fMarca').value=p.marca;$('#fCont').value=p.contenido?String(p.contenido).replace('.',','):'';$('#fUni').value=p.unidad;$('#fPack').value=p.pack;
+  $('#fCod').value=c;pintarCats(p.cat,p.nombre);$('#fMarca').value=p.marca;$('#fCont').value=p.contenido?String(p.contenido).replace('.',','):'';$('#fUni').value=p.unidad==='?'?({nop:'g'}[p.cat]||'L'):p.unidad;$('#fPack').value=p.pack;
+  if(!p.cat)nombreSuelto=p.nombre;
   $('#fichaBox').scrollIntoView({behavior:'smooth'});
 }
-$('#fCat').onchange=e=>{pintarProductos();$('#fUni').value={agua:'L',nop:'g',aseo:'L',higiene:'',herr:'',otro:''}[e.target.value]??''};
+let nombreSuelto='';
+$('#fCat').onchange=e=>{pintarProductos();
+  if(nombreSuelto){const l=productosDe(e.target.value);if(l.includes(nombreSuelto))$('#fProd').value=nombreSuelto;else{$('#fProd').value='__n';$('#fNuevoBox').hidden=false;$('#fNuevo').value=nombreSuelto}}
+if(!$('#fCont').value)$('#fUni').value={agua:'L',nop:'g',aseo:'L',higiene:'',herr:'',otro:''}[e.target.value]??''};
 $('#fProd').onchange=e=>{
   const n=e.target.value;$('#fNuevoBox').hidden=n!=='__n';
   if(!$('#fCont').value&&['Aceite','Leche (polvo o caja)'].includes(n))$('#fUni').value='L';
@@ -311,11 +324,61 @@ $('#bGuardar').onclick=()=>{
 function pintarCatalogo(){
   const q=$('#buscar').value.toLowerCase(), e=Object.entries(db.catalogo);
   $('#nCat').textContent=e.length;
-  $('#listaCat').innerHTML=e.filter(([c,p])=>(c+' '+CATS[p.cat]+' '+p.nombre+' '+p.marca).toLowerCase().includes(q)).sort((a,b)=>b[1].upd-a[1].upd).slice(0,100)
-   .map(([c,p])=>`<div class="item"><div><b>${esc(p.nombre)} · ${esc(p.marca)}</b><small>${CATS[p.cat]} · ${esc(describe(p))} · ${c.startsWith('SIN-')?'sin código':esc(c)}</small></div><button data-ed="${esc(c)}">Editar</button></div>`).join('')||'<p class="note">Sin productos.</p>';
+  $('#listaCat').innerHTML=e.filter(([c,p])=>(c+' '+(CATS[p.cat]||'')+' '+(incompleto(p)?'faltan ':'')+p.nombre+' '+p.marca).toLowerCase().includes(q)).sort((a,b)=>b[1].upd-a[1].upd).slice(0,100)
+   .map(([c,p])=>`<div class="item"><div><b>${esc(p.nombre||'Producto sin nombre')} · ${esc(p.marca||'sin marca')}</b><small>${incompleto(p)?'⚠ Faltan datos · ':''}${CATS[p.cat]||''} · ${esc(describe(p))} · ${c.startsWith('SIN-')?'sin código':esc(c)}</small></div><button data-ed="${esc(c)}">Editar</button></div>`).join('')||'<p class="note">Sin productos.</p>';
 }
 $('#buscar').oninput=pintarCatalogo;
 $('#listaCat').onclick=e=>{const c=e.target.dataset.ed;if(c)cargarFicha(c)};
+
+/* ---------- Importar base de productos ---------- */
+const limpio=t=>String(t??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function leerCsv(t){
+  const l1=t.split(/\r?\n/)[0], sep=[';','\t',','].sort((a,b)=>l1.split(b).length-l1.split(a).length)[0];
+  const filas=[];let f=[],v='',c=false;
+  for(let i=0;i<t.length;i++){const x=t[i];
+    if(c){if(x==='"'){if(t[i+1]==='"'){v+='"';i++}else c=false}else v+=x}
+    else if(x==='"'&&!v)c=true;else if(x===sep){f.push(v);v=''}else if(x==='\n'){f.push(v);filas.push(f);f=[];v=''}else if(x!=='\r')v+=x}
+  f.push(v);filas.push(f);return filas.filter(r=>r.some(x=>x.trim()));
+}
+const UNIDADES={l:'L',lt:'L',lts:'L',litro:'L',litros:'L',ml:'ml',cc:'ml',kg:'kg',kgs:'kg',kilo:'kg',kilos:'kg',g:'g',gr:'g',grs:'g',gramo:'g',gramos:'g'};
+function importarCatalogo(texto){
+  const [cab,...filas]=leerCsv(texto.replace(/^\ufeff/,''));
+  const h=(cab||[]).map(limpio), col=(...n)=>h.findIndex(x=>n.some(k=>x.startsWith(k)));
+  const i={cod:col('codigo','cod','ean','barra'),cat:col('tipo','categoria'),nom:col('producto','nombre','descripcion'),mar:col('marca'),
+    con:col('contenido','volumen','masa','peso'),uni:col('unidad de','unidad','medida'),pack:col('unidades','cantidad','envase')};
+  if(i.uni===i.pack)i.uni=-1;
+  if(i.cod<0)throw new Error('La primera fila debe tener una columna llamada "codigo"');
+  const r={nuevos:0,completados:0,existian:0,malos:0,faltan:0};
+  for(const f of filas){
+    const dato=k=>i[k]<0?'':String(f[i[k]]??'').trim();
+    const codigo=norm(dato('cod').replace(/^'/,''));
+    if(!/^[0-9A-Za-z\-]{3,40}$/.test(codigo)||/^\d[.,]\d+e\+?\d+$/i.test(dato('cod'))){r.malos++;continue}
+    const antes=db.catalogo[codigo];
+    if(antes&&!incompleto(antes)){r.existian++;continue}
+    let nombre=dato('nom'), cat=Object.keys(CATS).find(k=>limpio(k)===limpio(dato('cat'))||limpio(CATS[k])===limpio(dato('cat')))
+      ||{'alimento no perecible':'nop','no perecible':'nop','higiene':'higiene','aseo':'aseo','herramienta':'herr','otro':'otro'}[limpio(dato('cat'))]||'';
+    for(const [k,l] of Object.entries(PRODUCTOS)){const e=l.find(x=>limpio(x)===limpio(nombre));if(e){nombre=e;cat=cat||k;break}}
+    const m=limpio(dato('con')).match(/^([\d.,]+)\s*([a-z]*)$/);
+    const contenido=m?num(m[1]):0, u=UNIDADES[limpio(dato('uni'))||(m?m[2]:'')];
+    const unidad=contenido>0&&u?u:['higiene','herr','otro'].includes(cat)&&!dato('con')?'':'?';
+    const p={cat,nombre,marca:dato('mar'),contenido:unidad==='?'||!unidad?0:contenido,unidad,pack:Math.max(1,parseInt(dato('pack'),10)||1),upd:Date.now(),pend:true};
+    db.catalogo[codigo]=p;antes?r.completados++:r.nuevos++;if(incompleto(p))r.faltan++;
+  }
+  return r;
+}
+$('#impCat').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const copia=JSON.stringify(db.catalogo);
+  try{
+    const b=await f.arrayBuffer();let t;
+    try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(x){t=new TextDecoder('windows-1252').decode(b)}
+    const r=importarCatalogo(t);
+    if(!guardar()){db.catalogo=JSON.parse(copia);return}
+    pintarCatalogo();pronto();
+    alert('Productos nuevos: '+r.nuevos+'\nCompletados: '+r.completados+'\nYa estaban: '+r.existian+'\nCon datos faltantes: '+r.faltan+(r.malos?'\nFilas rechazadas por código no válido: '+r.malos:''));
+  }catch(x){toast(x.message,true)}
+};
+$('#bPlantilla').onclick=()=>bajar('plantilla-productos.csv','\ufeffcodigo;tipo;producto;marca;contenido;unidad;unidades_envase\r\n','text/csv;charset=utf-8');
 
 /* ---------- Estadísticas ---------- */
 let modo='u';
