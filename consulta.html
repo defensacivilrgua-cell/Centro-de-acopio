@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consulta tu donación · Defensa Civil Rancagua</title>
+<style>
+body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:#F2F5F9;color:#16202C}
+header{background:#0B305B;color:#fff;padding:18px 16px;text-align:center;border-bottom:6px solid #F07A00}
+h1{font-size:20px;margin:0}#logo{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:50%;margin-bottom:8px}main{max-width:480px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid #D3DCE6;border-radius:12px;padding:16px;margin-bottom:14px}
+input,button{box-sizing:border-box;width:100%;font-size:20px;padding:14px;border-radius:8px;border:1px solid #D3DCE6}
+button{background:#0B305B;color:#fff;font-weight:700;margin-top:10px;border:0}
+li{margin:6px 0}.estado{font-size:18px;font-weight:800;padding:12px;border-radius:8px;text-align:center;background:#FFF1E0;color:#8A4500}
+.estado.ok{background:#DFF3E6;color:#1E7D45}
+</style>
+</head>
+<body>
+<header><img id="logo" src="logo.png" alt="Logo Defensa Civil de Chile" onerror="this.remove()"><h1>Defensa Civil de Chile · Sede Rancagua</h1><div>Consulta tu donación</div></header>
+<main>
+  <form class="card" id="f"><label for="n">Número de orden</label><input id="n" inputmode="numeric" autocomplete="off"><button>Consultar</button></form>
+  <div id="r" aria-live="polite"></div>
+</main>
+<script src="config.js"></script>
+<script>
+"use strict";
+const q=new URLSearchParams(location.search), $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const id=q.get('s'), alt=q.get('api')||'';
+const api=/^[\w-]+$/.test(id||'')?'https://script.google.com/macros/s/'+id+'/exec':/^(https:\/\/script\.google\.com\/.+\/exec|http:\/\/localhost[:\/].*)$/.test(alt)?alt:/^https:\/\/script\.google\.com\/.+\/exec$/.test(window.ACOPIO_API||'')?window.ACOPIO_API:'';
+const fecha=t=>new Date(t).toLocaleDateString('es-CL');
+const aviso=t=>$('#r').innerHTML='<div class="card">'+t+'</div>';
+async function consultar(){
+  const n=$('#n').value.replace(/\D/g,'');
+  if(!api)return aviso('Abra esta página con el código QR del punto de acopio.');
+  if(n.length<6||n.length>10)return aviso('Revise el número: tiene al menos 6 dígitos.');
+  aviso('Buscando…');
+  try{
+    const r=await(await fetch(api+'?orden='+n)).json();
+    if(!r.ok)return aviso('Todavía no encontramos esa orden. Revise el número o intente más tarde: algunos puntos no tienen internet.');
+    const todos=e=>r.items.every(x=>x.estado===e);
+    const estado=todos('entregado')?['ok','✔ Entregado el '+fecha(Math.max(...r.items.map(x=>x.entregado)))]:todos('recibido')?['','Recibido']:['','En proceso'];
+    $('#r').innerHTML='<div class="card"><div class="estado '+estado[0]+'">'+estado[1]+'</div><p>Recibida en <b>'+esc(r.punto)+'</b> el '+fecha(r.ts)+'</p><ul>'+
+      r.items.map(x=>'<li>'+x.cantidad+' × '+esc(x.producto)+(x.talla?' talla '+esc(x.talla):x.marca?' · '+esc(x.marca):'')+(x.contenido?' · '+x.contenido.toLocaleString('es-CL')+' '+esc(x.unidad):'')+(x.pack>1?' · envase de '+x.pack:'')+(x.estado==='entregado'?' ✔':'')+'</li>').join('')+
+      '</ul><p><b>¡Gracias por ayudar! ¡Vamos Chile!</b></p></div>';
+  }catch(e){aviso('No se pudo consultar. Revise su conexión e intente nuevamente.')}
+}
+$('#f').onsubmit=e=>{e.preventDefault();consultar()};
+if(q.get('o')){$('#n').value=q.get('o');consultar()}
+</script>
+</body>
+</html>
