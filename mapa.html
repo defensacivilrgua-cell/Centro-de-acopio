@@ -7,32 +7,46 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:#F7F3EA;color:#0B305B}
-header{text-align:center;padding:16px;border-top:8px solid #0B305B;border-bottom:4px solid #F07A00;background:#fff}
-h1{font-size:19px;margin:4px 0}h2{font-size:17px;margin:0 0 8px}main{max-width:720px;margin:0 auto;padding:14px}
-.bandera{width:54px;height:36px;border:1px solid #DDD5C3;vertical-align:middle}
-#logo{width:84px;height:84px;object-fit:contain;display:block;margin:0 auto 6px}
-.campana{color:#B85C00;font-weight:800;font-size:18px}
-.card{background:#fff;border:1px solid #DDD5C3;border-radius:12px;padding:16px;margin-bottom:14px}
-input,button,.boton{box-sizing:border-box;font:inherit;padding:13px;border-radius:8px;border:1px solid #DDD5C3}
-input{width:100%;font-size:20px}
-button,.boton{display:block;width:100%;background:#0B305B;color:#fff;font-weight:700;margin-top:10px;border:0;text-align:center;text-decoration:none}
-a{color:#0066CC}
-#mapa{height:55vh;min-height:300px;border-radius:12px;border:1px solid #DDD5C3;margin-bottom:14px;background:#eee}
-.falta{border-left:6px solid #F07A00}.bajo{color:#B3261E;font-weight:800}li{margin:6px 0}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid #DDD5C3;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
-td.bajo{background:#FDECEA}
+:root{--navy:#0B305B;--blue:#0066CC;--orange:#F07A00;--bg:#F2F5F9;--line:#D3DCE6;--ink:#16202C;--mute:#5A6878}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;border-bottom:5px solid var(--orange)}
+#logoBox{width:58px;height:58px;border-radius:50%;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:800;overflow:hidden;flex:none}
+#logoBox img{width:100%;height:100%;object-fit:contain}
+header h1{font-size:17px;margin:0;line-height:1.2}header small{display:block;font-size:12px;opacity:.85}
+.bandera{width:48px;height:32px;margin-left:auto;align-self:flex-start;border:1px solid #fff;flex:none}
+#campana{background:var(--blue);color:#fff;padding:9px 16px;font-size:15px;font-weight:700;text-align:center}#campana:empty{display:none}
+main{max-width:640px;margin:0 auto;padding:14px 16px 30px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;color:var(--navy);margin:0 0 10px}label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
+input,select{width:100%;font-size:18px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+button,.boton{display:block;width:100%;border:0;border-radius:10px;padding:14px;font:inherit;font-weight:700;background:var(--navy);color:#fff;margin-top:10px;text-align:center;text-decoration:none}
+button.sec,.boton.sec{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+a{color:var(--blue)}
+#mapa{height:50vh;min-height:300px;border-radius:12px;border:1px solid var(--line);margin-bottom:14px;background:#eee}
+.falta{border-left:6px solid var(--orange)}.bajo{color:#B3261E;font-weight:700}li{margin:6px 0}.punto p{margin:4px 0;font-size:14px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+td.bajo{background:#FDECEA}#vista{max-width:220px;display:block;margin:10px auto;border:1px solid var(--line)}
 </style>
 </head>
 <body>
-<header><img id="logo" src="logo.png" alt="Logo Defensa Civil de Chile" onerror="this.remove()">
-<h1><svg class="bandera" viewBox="0 0 30 20" role="img" aria-label="Bandera de Chile"><path fill="#fff" d="M0 0h30v10H0z"/><path fill="#D52B1E" d="M0 10h30v10H0z"/><path fill="#0039A6" d="M0 0h10v10H0z"/><path fill="#fff" d="M5 2.2l.66 2h2.1L6.06 5.45l.65 2L5 6.2 3.29 7.45l.65-2L2.24 4.2h2.1z"/></svg> Defensa Civil de Chile <svg class="bandera" viewBox="0 0 30 20" role="img" aria-label="Bandera de Chile"><path fill="#fff" d="M0 0h30v10H0z"/><path fill="#D52B1E" d="M0 10h30v10H0z"/><path fill="#0039A6" d="M0 0h10v10H0z"/><path fill="#fff" d="M5 2.2l.66 2h2.1L6.06 5.45l.65 2L5 6.2 3.29 7.45l.65-2L2.24 4.2h2.1z"/></svg></h1><div>Sede Rancagua · Puntos de acopio</div><div class="campana" id="campana"></div></header>
+<header>
+  <div id="logoBox">DC</div>
+  <div><h1>Defensa Civil de Chile<small>Sede Rancagua · Puntos de acopio</small></h1><small>Al servicio de la comunidad</small></div>
+  <svg class="bandera" viewBox="0 0 30 20" role="img" aria-label="Bandera de Chile"><path fill="#fff" d="M0 0h30v10H0z"/><path fill="#D52B1E" d="M0 10h30v10H0z"/><path fill="#0039A6" d="M0 0h10v10H0z"/><path fill="#fff" d="M5 2.2l.66 2h2.1L6.06 5.45l.65 2L5 6.2 3.29 7.45l.65-2L2.24 4.2h2.1z"/></svg>
+</header>
+<div id="campana"></div>
 <main>
   <div id="faltan"></div>
   <div id="mapa" role="region" aria-label="Mapa de puntos de acopio"></div>
-  <div class="card"><h2>¿Dónde hace más falta?</h2><p>En rojo: el punto tiene menos de la mitad del promedio de los demás en ese tipo de producto.</p><div class="scroll" id="tabla">Cargando…</div><p id="hora"></p></div>
-  <button id="compartir">Compartir este mapa</button>
-  <a class="boton" id="enX" target="_blank" rel="noopener">Publicar en X</a>
+  <div id="puntos"></div>
+  <div class="card" id="cardTabla" hidden><h2>Donaciones por punto (unidades)</h2><div class="scroll" id="tabla"></div></div>
+  <p id="hora" style="font-size:13px;color:var(--mute)">Cargando…</p>
+  <div class="card"><h2>Compartir</h2>
+    <button id="copiar">🔗 Copiar enlace del mapa</button>
+    <label for="cual" style="margin-top:14px">Imagen para historia de Instagram</label><select id="cual"><option value="">Todos los puntos</option></select>
+    <button id="imagen">⬇ Descargar imagen</button><img id="vista" alt="Vista previa de la imagen" hidden>
+    <a class="boton sec" id="enX" target="_blank" rel="noopener">Publicar en X</a></div>
 </main>
 <script src="config.js"></script>
 <script>
@@ -47,38 +61,117 @@ const CATS={agua:'Agua',bebe:'Bebestibles',nop:'No perecibles',per:'Perecibles',
 let mapa,capa,encuadrado=false;
 if(window.L){mapa=L.map('mapa').setView([-34.1702,-70.7407],13);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapa);capa=L.layerGroup().addTo(mapa)}
 else $('#mapa').textContent='No se pudo cargar el mapa; la información está abajo.';
+let logoSrc='';
+function ponerLogo(src){
+  if(!/^(logo\.png$|data:image\/(png|jpeg|webp);base64,)/.test(src||''))return;
+  const i=new Image();i.alt='Logo Defensa Civil de Chile';i.onload=()=>{if(src!=='logo.png'||!logoSrc.startsWith('data:')){logoSrc=src;$('#logoBox').replaceChildren(i)}};i.src=src;
+}
+ponerLogo('logo.png');
 const frase=f=>'Nos faltan '+num(f.cantidad)+' '+f.unidad+' de '+f.producto;
+let datos=null;
+const bandera=(c,x,y,w)=>{const h=w*2/3;c.fillStyle='#fff';c.fillRect(x,y,w,h);c.fillStyle='#D52B1E';c.fillRect(x,y+h/2,w,h/2);c.fillStyle='#0039A6';c.fillRect(x,y,h/2,h/2);
+  c.fillStyle='#fff';c.beginPath();for(let k=0;k<10;k++){const r=k%2?h*.055:h*.14,a=-Math.PI/2+k*Math.PI/5;c.lineTo(x+h/4+r*Math.cos(a),y+h/4+r*Math.sin(a))}c.fill()};
+const recibe=p=>(p.recibe||[]).map(k=>CATS[k]).filter(Boolean).join(', ')||'Consultar en el punto';
+function bajas(p){
+  const P=datos.puntos, val=(x,k)=>x.totales[k]?.u||0;
+  if(P.length<2)return [];
+  return Object.keys(CATS).filter(k=>{const o=P.filter(x=>x!==p).reduce((a,x)=>a+val(x,k),0)/(P.length-1);return o>0&&val(p,k)<o/2&&(!(p.recibe||[]).length||p.recibe.includes(k))});
+}
 function pintar(r){
+  datos=r;ponerLogo(r.logo);
   $('#campana').textContent=r.campana||'';
-  const P=r.puntos, val=(p,k)=>p.totales[k]?.u||0;
-  // cada punto se compara con el promedio de los demás
-  const bajo=(p,k)=>{if(P.length<2)return false;const otros=P.filter(x=>x!==p).reduce((a,x)=>a+val(x,k),0)/(P.length-1);return otros>0&&val(p,k)<otros/2};
-  const cats=Object.keys(CATS).filter(k=>P.some(p=>val(p,k)>0));
+  const P=r.puntos, cats=Object.keys(CATS).filter(k=>P.some(p=>p.totales[k]?.u>0));
   $('#faltan').innerHTML=r.faltan.length?'<div class="card falta"><h2>Nos falta</h2><ul>'+r.faltan.map(f=>'<li><b>'+esc(frase(f))+'</b> · '+esc(f.punto||'en todos los puntos')+'</li>').join('')+'</ul></div>':'';
-  $('#tabla').innerHTML=!P.length?'Pronto publicaremos los puntos de acopio.':!cats.length?'<ul>'+P.map(p=>'<li><b>'+esc(p.nombre)+'</b> '+esc(p.dir)+' · aún sin donaciones</li>').join('')+'</ul>':
-    '<table><tr><th>Punto (unidades)</th>'+cats.map(k=>'<th>'+CATS[k]+'</th>').join('')+'</tr>'+P.map(p=>'<tr><td><b>'+esc(p.nombre)+'</b><br>'+esc(p.dir)+'</td>'+cats.map(k=>'<td class="'+(bajo(p,k)?'bajo':'')+'">'+num(val(p,k))+(bajo(p,k)?' ⬇':'')+'</td>').join('')+'</tr>').join('')+'</table>';
+  const aviso=p=>{const b=bajas(p);return b.length?'<p class="bajo">Están bajas las donaciones de: '+b.map(k=>CATS[k]).join(', ')+'</p>':''};
+  const ficha=p=>'<p>📍 '+esc(p.dir||'Sin dirección')+'</p><p>🕒 '+esc(p.horario||'Horario por confirmar')+'</p><p>📦 Recibe: '+esc(recibe(p))+'</p>';
+  const llegar=p=>'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+Number(p.lat)+','+Number(p.lng)+'">Cómo llegar</a>';
+  $('#puntos').innerHTML=P.length?P.map(p=>'<div class="card punto"><h2>'+esc(p.nombre)+'</h2>'+ficha(p)+aviso(p)+'<p>'+llegar(p)+'</p></div>').join(''):'<div class="card">Pronto publicaremos los puntos de acopio.</div>';
+  $('#cardTabla').hidden=!cats.length||!P.length;
+  $('#tabla').innerHTML='<table><tr><th>Punto</th>'+cats.map(k=>'<th>'+CATS[k]+'</th>').join('')+'</tr>'+P.map(p=>'<tr><td><b>'+esc(p.nombre)+'</b></td>'+cats.map(k=>'<td class="'+(bajas(p).includes(k)?'bajo':'')+'">'+num(p.totales[k]?.u||0)+'</td>').join('')+'</tr>').join('')+'</table>';
   $('#hora').textContent='Actualizado a las '+new Date(r.ts).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});
+  const sel=$('#cual').value;$('#cual').innerHTML='<option value="">Todos los puntos</option>'+P.map(p=>'<option>'+esc(p.nombre)+'</option>').join('');$('#cual').value=sel;
   if(!mapa)return;
   capa.clearLayers();
   for(const p of P){
-    const falta=r.faltan.filter(f=>!f.punto||f.punto===p.nombre), pocos=cats.filter(k=>bajo(p,k));
-    L.circleMarker([p.lat,p.lng],{radius:13,color:'#fff',weight:3,fillOpacity:1,fillColor:falta.length||pocos.length?'#F07A00':'#0066CC'}).addTo(capa).bindPopup(
-      '<b>'+esc(p.nombre)+'</b><br>'+esc(p.dir)+
-      (falta.length?'<br><br>'+falta.map(f=>'<b>'+esc(frase(f))+'</b>').join('<br>'):'')+
-      (pocos.length?'<br><br><span class="bajo">Con menos que los demás:</span> '+pocos.map(k=>CATS[k]).join(', '):'')+
-      '<br><br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+Number(p.lat)+','+Number(p.lng)+'">Cómo llegar</a>');
+    const falta=r.faltan.filter(f=>!f.punto||f.punto===p.nombre);
+    L.circleMarker([p.lat,p.lng],{radius:13,color:'#fff',weight:3,fillOpacity:1,fillColor:falta.length||bajas(p).length?'#F07A00':'#0066CC'}).addTo(capa).bindPopup(
+      '<b>'+esc(p.nombre)+'</b>'+ficha(p)+falta.map(f=>'<p><b>'+esc(frase(f))+'</b></p>').join('')+aviso(p)+llegar(p));
   }
   if(P.length&&!encuadrado){mapa.fitBounds(P.map(p=>[p.lat,p.lng]),{padding:[40,40],maxZoom:15});encuadrado=true}
 }
 async function cargar(){
-  if(!api){$('#tabla').textContent='Falta configurar la dirección de la base de datos (config.js).';return}
+  if(!api){$('#hora').textContent='Falta configurar la dirección de la base de datos (config.js).';return}
   try{const r=await(await fetch(api+'?publico=1')).json();if(!r.ok)throw 0;pintar(r)}
-  catch(e){$('#tabla').textContent='No se pudo cargar la información. Intenta nuevamente en unos minutos.'}
+  catch(e){$('#hora').textContent='No se pudo cargar la información. Intenta nuevamente en unos minutos.'}
 }
+/* ---------- imagen para historias ---------- */
+function ajustar(c,t,ancho,tam,peso){do{c.font=peso+' '+tam+'px system-ui,Roboto,Arial,sans-serif';tam-=2}while(c.measureText(t).width>ancho&&tam>14)}
+function lineas(c,t,ancho){const l=[''];for(const w of String(t).split(' ')){const x=(l[l.length-1]+' '+w).trim();if(c.measureText(x).width>ancho&&l[l.length-1])l.push(w);else l[l.length-1]=x}return l}
+const cargarImg=(src,cors)=>new Promise(ok=>{const i=new Image();if(cors)i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>ok(null);setTimeout(()=>ok(null),8000);i.src=src});
+// arma el mapa con las mismas calles de OpenStreetMap
+async function dibujarMapa(c,P,x,y,w,h){
+  const px=(p,z)=>{const n=256*2**z,s=Math.sin(p.lat*Math.PI/180);return [(p.lng+180)/360*n,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n]};
+  let z=16,pts;for(;z>3;z--){pts=P.map(p=>px(p,z));const xs=pts.map(a=>a[0]),ys=pts.map(a=>a[1]);if(Math.max(...xs)-Math.min(...xs)<w-140&&Math.max(...ys)-Math.min(...ys)<h-140)break}
+  pts=P.map(p=>px(p,z));const xs=pts.map(a=>a[0]),ys=pts.map(a=>a[1]);
+  const x0=(Math.min(...xs)+Math.max(...xs))/2-w/2, y0=(Math.min(...ys)+Math.max(...ys))/2-h/2, teselas=[];
+  for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+w)/256);tx++)for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+h)/256);ty++)
+    teselas.push(cargarImg('https://tile.openstreetmap.org/'+z+'/'+tx+'/'+ty+'.png',true).then(i=>({i,tx,ty})));
+  const hechas=await Promise.all(teselas);
+  if(!hechas.some(t=>t.i))return false;
+  c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle='#e8e8e8';c.fillRect(x,y,w,h);
+  hechas.forEach(t=>t.i&&c.drawImage(t.i,x+t.tx*256-x0,y+t.ty*256-y0));
+  pts.forEach((a,n)=>{const mx=x+a[0]-x0,my=y+a[1]-y0;c.fillStyle='#F07A00';c.strokeStyle='#fff';c.lineWidth=6;c.beginPath();c.arc(mx,my,24,0,7);c.fill();c.stroke();
+    c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font='800 26px system-ui,Arial';c.fillText(n+1,mx,my)});
+  c.fillStyle='rgba(255,255,255,.85)';c.fillRect(x+w-250,y+h-32,250,32);c.fillStyle='#16202C';c.textAlign='right';c.font='20px system-ui,Arial';c.fillText('© OpenStreetMap',x+w-10,y+h-16);
+  c.restore();return true;
+}
+async function crearImagen(){
+  if(!datos?.puntos.length)throw new Error('Aún no hay puntos publicados');
+  const elegido=$('#cual').value, P=datos.puntos.filter(p=>!elegido||p.nombre===elegido), W=1080,H=1920;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  c.fillStyle='#F7F3EA';c.fillRect(0,0,W,H);c.fillStyle='#0B305B';c.fillRect(0,0,W,230);c.fillStyle='#F07A00';c.fillRect(0,230,W,10);
+  const logo=logoSrc&&await cargarImg(logoSrc);
+  c.fillStyle='#fff';c.beginPath();c.arc(125,115,82,0,7);c.fill();
+  if(logo){c.save();c.beginPath();c.arc(125,115,80,0,7);c.clip();const k=160/Math.max(logo.width,logo.height);c.drawImage(logo,125-logo.width*k/2,115-logo.height*k/2,logo.width*k,logo.height*k);c.restore()}
+  else{c.fillStyle='#0B305B';c.textAlign='center';c.textBaseline='middle';c.font='800 56px system-ui,Arial';c.fillText('DC',125,115)}
+  bandera(c,W-160,34,120);
+  c.fillStyle='#fff';c.textAlign='left';c.textBaseline='middle';ajustar(c,'Defensa Civil de Chile',660,52,800);c.fillText('Defensa Civil de Chile',235,90);
+  ajustar(c,'Sede Rancagua · Puntos de acopio',660,32,400);c.fillText('Sede Rancagua · Puntos de acopio',235,148);
+  let y=300;c.textAlign='center';
+  if(datos.campana){c.fillStyle='#0066CC';ajustar(c,datos.campana,W-80,58,800);c.fillText(datos.campana,W/2,y);y+=60}
+  const conMapa=await dibujarMapa(c,P,40,y,W-80,P.length>2?520:640);
+  if(conMapa)y+=(P.length>2?520:640)+30;
+  const max=P.length>1?Math.min(P.length,4):1, alto=Math.min(P.length===1?520:330,(H-190-y)/max);
+  P.slice(0,max).forEach((p,n)=>{
+    const yy=y+n*alto, h=alto-18, tam=Math.max(20,Math.min(P.length===1?38:29,h/8.6));
+    c.fillStyle='#fff';c.fillRect(40,yy,W-80,h);c.fillStyle='#0066CC';c.fillRect(40,yy,14,h);
+    c.save();c.beginPath();c.rect(40,yy,W-80,h);c.clip();c.textAlign='left';
+    let l=yy+tam*1.1;const escribir=(t,color,peso,t2)=>{c.fillStyle=color;c.font=peso+' '+(t2||tam)+'px system-ui,Roboto,Arial';for(const x of lineas(c,t,W-150)){c.fillText(x,78,l);l+=(t2||tam)*1.3}};
+    escribir((conMapa?(n+1)+'. ':'')+p.nombre,'#0B305B',800,tam*1.3);
+    if(p.dir)escribir(p.dir,'#5A6878',400);
+    escribir('Horario: '+(p.horario||'por confirmar'),'#16202C',600);
+    escribir('Recibe: '+recibe(p),'#16202C',400);
+    const b=bajas(p);if(b.length)escribir('Están bajas las donaciones de: '+b.map(k=>CATS[k]).join(', '),'#B3261E',700);
+    c.restore();
+  });
+  c.textAlign='center';
+  if(P.length>max){c.fillStyle='#5A6878';c.font='28px system-ui,Arial';c.fillText('y '+(P.length-max)+' puntos más en el mapa',W/2,H-165)}
+  c.fillStyle='#F07A00';ajustar(c,'¡Vamos Chile!',W-100,84,800);c.fillText('¡Vamos Chile!',W/2,H-95);
+  c.fillStyle='#0B305B';const u=location.host+location.pathname;ajustar(c,u,W-80,28,400);c.fillText(u,W/2,H-35);
+  return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('No se pudo crear la imagen')),'image/png'));
+}
+$('#imagen').onclick=async()=>{
+  const b=$('#imagen');b.disabled=true;b.textContent='Creando imagen…';
+  try{
+    const blob=await crearImagen(), a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='historia-puntos-de-acopio.png';
+    $('#vista').src=a.href;$('#vista').hidden=false;document.body.append(a);a.click();a.remove();
+    b.textContent='⬇ Descargar imagen';
+  }catch(e){b.textContent=e.message}
+  b.disabled=false;
+};
 const texto=()=>'🇨🇱 '+($('#campana').textContent?$('#campana').textContent+': ':'')+'revisa dónde donar y qué nos falta. ¡Vamos Chile!';
-$('#compartir').onclick=async()=>{
-  if(navigator.share){try{await navigator.share({title:'Puntos de acopio',text:texto(),url:location.href});return}catch(e){if(e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(texto()+' '+location.href);$('#compartir').textContent='Enlace copiado'}catch(e){prompt('Copia el enlace',location.href)}
+$('#copiar').onclick=async()=>{
+  try{await navigator.clipboard.writeText(location.href);$('#copiar').textContent='✔ Enlace copiado'}catch(e){prompt('Copia el enlace',location.href)}
 };
 $('#enX').onclick=()=>$('#enX').href='https://x.com/intent/post?text='+encodeURIComponent(texto())+'&url='+encodeURIComponent(location.href);
 cargar();setInterval(()=>{if(!document.hidden)cargar()},120000);
