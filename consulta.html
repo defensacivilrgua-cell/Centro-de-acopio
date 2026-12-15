@@ -3,46 +3,60 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Consulta tu donación · Defensa Civil Rancagua</title>
+<meta property="og:title" content="Consulta tu donación · Defensa Civil Rancagua"><meta property="og:description" content="Consulta tu donación. ¡Vamos Chile!">
 <style>
-body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:#F2F5F9;color:#16202C}
-header{background:#0B305B;color:#fff;padding:18px 16px;text-align:center;border-bottom:6px solid #F07A00}
-h1{font-size:20px;margin:0}#logo{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:50%;margin-bottom:8px}main{max-width:480px;margin:0 auto;padding:16px}
-.card{background:#fff;border:1px solid #D3DCE6;border-radius:12px;padding:16px;margin-bottom:14px}
-input,button{box-sizing:border-box;width:100%;font-size:20px;padding:14px;border-radius:8px;border:1px solid #D3DCE6}
-button{background:#0B305B;color:#fff;font-weight:700;margin-top:10px;border:0}
-li{margin:6px 0}.estado{font-size:18px;font-weight:800;padding:12px;border-radius:8px;text-align:center;background:#FFF1E0;color:#8A4500}
-.estado.ok{background:#DFF3E6;color:#1E7D45}
+body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:#F7F3EA;color:#0B305B}
+header{text-align:center;padding:16px;border-top:8px solid #0B305B;border-bottom:4px solid #F07A00;background:#fff}
+h1{font-size:19px;margin:4px 0}h2{font-size:17px;margin:0 0 8px}main{max-width:720px;margin:0 auto;padding:14px}
+.bandera{width:54px;height:36px;border:1px solid #DDD5C3;vertical-align:middle}
+#logo{width:84px;height:84px;object-fit:contain;display:block;margin:0 auto 6px}
+.campana{color:#B85C00;font-weight:800;font-size:18px}
+.card{background:#fff;border:1px solid #DDD5C3;border-radius:12px;padding:16px;margin-bottom:14px}
+input,button,.boton{box-sizing:border-box;font:inherit;padding:13px;border-radius:8px;border:1px solid #DDD5C3}
+input{width:100%;font-size:20px}
+button,.boton{display:block;width:100%;background:#0B305B;color:#fff;font-weight:700;margin-top:10px;border:0;text-align:center;text-decoration:none}
+a{color:#0066CC}
+.ticket{text-align:center;border-top:6px solid #0B305B}.numero{font-size:40px;font-weight:800;letter-spacing:2px}
+.estado{font-size:19px;font-weight:800;padding:12px;border-radius:8px;background:#FFF1E0;color:#8A4500;margin:10px 0}.estado.ok{background:#DFF3E6;color:#1E7D45}
+ul{list-style:none;padding:0}li{padding:8px 0;border-top:1px dashed #DDD5C3}
+@media print{form,.no{display:none}}
 </style>
 </head>
 <body>
-<header><img id="logo" src="logo.png" alt="Logo Defensa Civil de Chile" onerror="this.remove()"><h1>Defensa Civil de Chile · Sede Rancagua</h1><div>Consulta tu donación</div></header>
+<header><img id="logo" src="logo.png" alt="Logo Defensa Civil de Chile" onerror="this.remove()">
+<h1><svg class="bandera" viewBox="0 0 30 20" role="img" aria-label="Bandera de Chile"><path fill="#fff" d="M0 0h30v10H0z"/><path fill="#D52B1E" d="M0 10h30v10H0z"/><path fill="#0039A6" d="M0 0h10v10H0z"/><path fill="#fff" d="M5 2.2l.66 2h2.1L6.06 5.45l.65 2L5 6.2 3.29 7.45l.65-2L2.24 4.2h2.1z"/></svg> Defensa Civil de Chile <svg class="bandera" viewBox="0 0 30 20" role="img" aria-label="Bandera de Chile"><path fill="#fff" d="M0 0h30v10H0z"/><path fill="#D52B1E" d="M0 10h30v10H0z"/><path fill="#0039A6" d="M0 0h10v10H0z"/><path fill="#fff" d="M5 2.2l.66 2h2.1L6.06 5.45l.65 2L5 6.2 3.29 7.45l.65-2L2.24 4.2h2.1z"/></svg></h1><div>Sede Rancagua · Consulta tu donación</div><div class="campana" id="campana"></div></header>
 <main>
-  <form class="card" id="f"><label for="n">Número de orden</label><input id="n" inputmode="numeric" autocomplete="off"><button>Consultar</button></form>
+  <form class="card" id="f"><label for="n">Escribe el número de orden de tu papel</label><input id="n" inputmode="numeric" autocomplete="off"><button>Ver mi donación</button></form>
   <div id="r" aria-live="polite"></div>
+  <p class="no" style="text-align:center"><a id="alMapa" href="mapa.html">Ver el mapa de puntos de acopio</a></p>
 </main>
 <script src="config.js"></script>
 <script>
 "use strict";
-const q=new URLSearchParams(location.search), $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const id=q.get('s'), alt=q.get('api')||'';
-const api=/^[\w-]+$/.test(id||'')?'https://script.google.com/macros/s/'+id+'/exec':/^(https:\/\/script\.google\.com\/.+\/exec|http:\/\/localhost[:\/].*)$/.test(alt)?alt:/^https:\/\/script\.google\.com\/.+\/exec$/.test(window.ACOPIO_API||'')?window.ACOPIO_API:'';
+const q=new URLSearchParams(location.search), id=q.get('s'), alt=q.get('api')||'';
+const bueno=u=>/^(https:\/\/script\.google\.com\/.+\/exec|http:\/\/localhost[:\/].*)$/.test(u||'');
+const api=/^[\w-]+$/.test(id||'')?'https://script.google.com/macros/s/'+id+'/exec':bueno(alt)?alt:bueno(window.ACOPIO_API)?window.ACOPIO_API:'';
+const num=n=>Number(n).toLocaleString('es-CL',{maximumFractionDigits:1});
 const fecha=t=>new Date(t).toLocaleDateString('es-CL');
 const aviso=t=>$('#r').innerHTML='<div class="card">'+t+'</div>';
+if(location.search)$('#alMapa').href='mapa.html'+(id?'?s='+encodeURIComponent(id):alt?'?api='+encodeURIComponent(alt):'');
 async function consultar(){
   const n=$('#n').value.replace(/\D/g,'');
-  if(!api)return aviso('Abra esta página con el código QR del punto de acopio.');
-  if(n.length<6||n.length>10)return aviso('Revise el número: tiene al menos 6 dígitos.');
+  if(!api)return aviso('Abre esta página con el código QR de tu papel.');
+  if(n.length<6||n.length>10)return aviso('Revisa el número: tiene al menos 6 dígitos.');
   aviso('Buscando…');
   try{
     const r=await(await fetch(api+'?orden='+n)).json();
-    if(!r.ok)return aviso('Todavía no encontramos esa orden. Revise el número o intente más tarde: algunos puntos no tienen internet.');
+    if(!r.ok)return aviso('Todavía no encontramos esa orden. Revisa el número o intenta más tarde: algunos puntos no tienen internet.');
+    $('#campana').textContent=r.campana||'';
     const todos=e=>r.items.every(x=>x.estado===e);
     const estado=todos('entregado')?['ok','✔ Entregado el '+fecha(Math.max(...r.items.map(x=>x.entregado)))]:todos('recibido')?['','Recibido']:['','En proceso'];
-    $('#r').innerHTML='<div class="card"><div class="estado '+estado[0]+'">'+estado[1]+'</div><p>Recibida en <b>'+esc(r.punto)+'</b> el '+fecha(r.ts)+'</p><ul>'+
-      r.items.map(x=>'<li>'+x.cantidad+' × '+esc(x.producto)+(x.talla?' talla '+esc(x.talla):x.marca?' · '+esc(x.marca):'')+(x.contenido?' · '+x.contenido.toLocaleString('es-CL')+' '+esc(x.unidad):'')+(x.pack>1?' · envase de '+x.pack:'')+(x.estado==='entregado'?' ✔':'')+'</li>').join('')+
-      '</ul><p><b>¡Gracias por ayudar! ¡Vamos Chile!</b></p></div>';
-  }catch(e){aviso('No se pudo consultar. Revise su conexión e intente nuevamente.')}
+    $('#r').innerHTML='<div class="card ticket"><div>Orden de donación N°</div><div class="numero">'+n+'</div><div class="estado '+estado[0]+'">'+estado[1]+'</div><p>Recibida en <b>'+esc(r.punto)+'</b> el '+fecha(r.ts)+'</p><ul>'+
+      r.items.map(x=>'<li>'+x.cantidad+' × '+esc(x.producto)+(x.talla?' talla '+esc(x.talla):x.marca?' · '+esc(x.marca):'')+(x.contenido?' · '+num(x.contenido)+' '+esc(x.unidad):'')+(x.pack>1?' · envase de '+x.pack:'')+(x.estado==='entregado'?' ✔':'')+'</li>').join('')+
+      '</ul><p><b>¡Gracias por ayudar! ¡Vamos Chile!</b></p><button class="no" type="button" onclick="print()">Guardar o imprimir</button></div>';
+  }catch(e){aviso('No se pudo consultar. Revisa tu conexión e intenta nuevamente.')}
 }
 $('#f').onsubmit=e=>{e.preventDefault();consultar()};
 if(q.get('o')){$('#n').value=q.get('o');consultar()}

@@ -87,6 +87,9 @@ textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);borde
       <button class="btn" id="bIniciar">Comenzar a registrar</button>
     </div>
     <div id="trabajo" hidden>
+      <div class="card" id="numCard" style="text-align:center;margin-bottom:12px;border:3px solid var(--orange)">
+        <div class="note" style="margin:0">Orden de donación N°</div><div id="numAhora" style="font-size:36px;font-weight:800;color:var(--navy);letter-spacing:2px"></div>
+        <div class="note" style="margin:0" id="numNota"></div></div>
       <button class="btn big" data-scan="reg">📷 Escanear producto</button>
       <div class="card" style="margin-top:12px">
         <label for="manual" style="margin-top:0">¿No lee la cámara? Escriba el número del código</label>
@@ -184,6 +187,22 @@ textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);borde
     <div id="maestro" hidden>
       <button class="btn sec" id="bCerrarM" style="margin:0 0 14px">🔒 Cerrar administración</button>
       <div id="fichaMaestro"></div>
+      <div class="card"><h2>Campaña</h2>
+        <label for="cNombre">Nombre de la campaña</label><input id="cNombre" maxlength="60" placeholder="Ej: Incendios forestales sur de Chile">
+        <button class="btn" id="bCampana">Guardar nombre</button></div>
+      <div class="card"><h2>Puntos en el mapa público</h2>
+        <label for="pNombre">Punto de acopio</label><input id="pNombre" list="puntos" autocomplete="off" placeholder="Elija o escriba">
+        <label for="pDir">Dirección</label><input id="pDir" maxlength="90" autocomplete="off">
+        <label for="pCoord">Coordenadas (latitud, longitud)</label><input id="pCoord" placeholder="-34.17020, -70.74065" autocomplete="off">
+        <button class="btn sec" id="bUbicar">📍 Usar mi ubicación actual</button>
+        <p class="note">O en Google Maps: clic derecho sobre el lugar y clic en los números para copiarlos.</p>
+        <button class="btn" id="bPunto">Guardar en el mapa</button><div id="pLista"></div></div>
+      <div class="card"><h2>Lo que nos falta</h2>
+        <label for="nProd">Producto</label><input id="nProd" list="dlFalta" autocomplete="off" placeholder="Elija o escriba"><datalist id="dlFalta"></datalist>
+        <label for="nCant">¿Cuánto falta?</label><div class="row"><input id="nCant" inputmode="decimal" placeholder="Ej: 200"><select id="nUni"><option>unidades</option><option>litros</option><option>kilos</option><option>cajas</option></select></div>
+        <label for="nPunto">¿En qué punto?</label><select id="nPunto"></select>
+        <button class="btn" id="bFalta">Publicar en el mapa</button><div id="nLista"></div></div>
+      <div class="card"><h2>Mapa público</h2><p class="note" id="mapaUrl"></p><button class="btn" id="bCompMapa">Compartir enlace del mapa</button></div>
       <div class="card"><h2>Base de productos (<span id="mN">0</span>)</h2>
         <label class="btn sec" for="impCat">Importar archivo CSV</label><input type="file" id="impCat" accept=".csv,.txt,text/csv,text/comma-separated-values" hidden>
         <button class="btn sec" id="bPlantilla">Descargar plantilla</button>
@@ -198,7 +217,7 @@ textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);borde
         <label for="eEstado">Nuevo estado</label><select id="eEstado"><option value="proceso">En proceso</option><option value="entregado">Entregado</option><option value="recibido">Recibido</option></select>
         <button class="btn sec" id="bEntLocal">Aplicar</button>
       </div>
-      <div class="card"><h2>QR para el punto de acopio</h2><p class="note">Imprímalo y déjelo a la vista para que las personas consulten su orden.</p><button class="btn" id="bQR">Descargar afiche con QR</button></div>
+      <div class="card"><h2>Papel con QR para entregar</h2><p class="note">Cada donante recibe un papel con el QR y escribe ahí su número de orden.</p><button class="btn" id="bPapel">Descargar hoja con 8 papeles</button><button class="btn sec" id="bQR">Descargar afiche para el punto</button></div>
       <div class="card"><h2>Borrar donaciones</h2><p class="note">Borra las donaciones guardadas en este equipo, no las de la planilla de Google.</p><button class="btn bad" id="bBorrar">Borrar donaciones</button></div>
     </div>
   </section>
@@ -2544,7 +2563,7 @@ const PRODUCTOS={
   otro:[]
 };
 const URL_OK=/^(https:\/\/script\.google\.com\/.+\/exec|http:\/\/localhost[:\/].*)$/;
-let db={catalogo:{},donaciones:[],puntos:{},orden:null,jornada:null,logo:'',url:'',clave:'',rev:0,ultima:0};
+let db={catalogo:{},donaciones:[],puntos:{},orden:null,jornada:null,logo:'',url:'',clave:'',rev:0,ultima:0,config:{upd:0,campana:'',lugares:{},faltan:[]},configPend:false};
 try{const g=localStorage.getItem(KEY);if(g)db=Object.assign(db,JSON.parse(g))}catch(e){}
 // convierte productos guardados por versiones anteriores
 function migrar(p){
@@ -2626,7 +2645,7 @@ $('#bDonar').onclick=()=>{
   if(!actual||!getP(actual)||!Number.isInteger(n)||n<1||n>9999)return toast('La cantidad debe ser un número entero entre 1 y 9999',true);
   if(!db.orden?.items.length&&(!db.jornada||db.jornada.dia!==dia(Date.now()))){cerrarDonar();pintarJornada();return toast('Cambió el día: inicie la jornada nuevamente',true)}
   const p=getP(actual);
-  db.orden??={items:[]};const ya=db.orden.items.find(x=>x.codigo===actual);
+  db.orden??={items:[]};if(!db.orden.items.length)db.orden.numero=proximoNumero();const ya=db.orden.items.find(x=>x.codigo===actual);
   const {pend,...limpioP}=p;
   if(ya)ya.cant+=n;else db.orden.items.push({codigo:actual,cant:n,prod:limpioP});
   if(!guardar())return;
@@ -2634,6 +2653,8 @@ $('#bDonar').onclick=()=>{
 };
 function pintarOrden(){
   const l=db.orden?.items||[];$('#orden').hidden=!l.length;
+  if(l.length&&!db.orden.numero)db.orden.numero=proximoNumero();
+  pintarNumero();
   $('#ordenItems').innerHTML=l.map((x,i)=>{const p=prodDe(x);return `<div class="item"><div><b>${x.cant} × ${esc(etiqueta(p))}</b><small>${esc(describe(p))}</small></div><button data-quitar="${i}">Quitar</button></div>`}).join('');
 }
 $('#ordenItems').onclick=e=>{const i=e.target.dataset.quitar;if(i!==undefined){db.orden.items.splice(Number(i),1);guardar();pintarOrden()}};
@@ -2643,19 +2664,25 @@ $$('[data-edad]').forEach(b=>b.onclick=()=>elegirEdad(b.dataset.edad));
 $('#oNombre').onfocus=e=>e.target.select();
 function limpiarOrden(){db.orden=null;$('#oNombre').value='Anónimo';elegirEdad('Adulto')}
 $('#bDescartar').onclick=()=>{if(confirm('¿Descartar esta donación? No se registrará nada.')){limpiarOrden();guardar();pintarJornada()}};
-function numeroOrden(){
-  const usados=new Set(db.donaciones.map(d=>d.orden));let n;
-  if(db.prefijo)while((db.seq||0)<9999){db.seq=(db.seq||0)+1;n=String(db.prefijo*10000+db.seq);if(!usados.has(n))return n}
-  // equipo que nunca se ha conectado: número al azar, más largo para no repetirse
-  do{n=String(1e7+crypto.getRandomValues(new Uint32Array(1))[0]%9e7)}while(usados.has(n));
-  return n;
+// el número se muestra desde el inicio, pero solo se consume al cerrar la orden
+function proximoNumero(){
+  const usados=new Set(db.donaciones.map(d=>d.orden));
+  if(db.prefijo)for(let i=(db.seq||0)+1;i<=9999;i++){const n=String(db.prefijo*10000+i);if(!usados.has(n))return n}
+  while(!db.prox||usados.has(db.prox)){db.prox=String(1e7+crypto.getRandomValues(new Uint32Array(1))[0]%9e7);guardar()}
+  return db.prox;
+}
+function pintarNumero(){
+  const abierta=db.orden?.items.length;
+  $('#numAhora').textContent=abierta?db.orden.numero:proximoNumero();
+  $('#numNota').textContent=abierta?'Anótelo en el papel. Se guarda al generar la orden.':'Próxima orden: agregue productos para comenzar.';
 }
 $('#bOrden').onclick=()=>{
   if(!db.orden?.items.length)return;
-  const orden=numeroOrden(), donante=$('#oNombre').value.trim()||'Anónimo', ts=Date.now(), antes=db.donaciones.length, copia=db.orden;
+  const orden=db.orden.numero||proximoNumero(), donante=$('#oNombre').value.trim()||'Anónimo', ts=Date.now(), antes=db.donaciones.length, copia=db.orden;
   for(const x of db.orden.items)db.donaciones.push({id:nuevoId(),ts,orden,donante,edad,estado:'recibido',punto:db.jornada.punto,vol:db.jornada.vol,codigo:x.codigo,cant:x.cant,prod:{...prodDe(x)},pend:true});
-  limpiarOrden();
-  if(!guardar()){db.donaciones.length=antes;db.orden=copia;return}
+  limpiarOrden();const seqAntes=db.seq;
+  if(db.prefijo&&orden.length===6)db.seq=Math.max(db.seq||0,Number(orden)%10000);db.prox='';
+  if(!guardar()){db.donaciones.length=antes;db.orden=copia;db.seq=seqAntes;return}
   pronto();pintarJornada();verTicket(orden);
 };
 function pintarUltimos(){
@@ -2739,7 +2766,7 @@ function fichaEn(maestro){
 function cerrarMaestro(){if(!enMaestro)return;fichaEn(false);limpiarFicha();$('#maestro').hidden=true;$('#candado').hidden=false}
 $('#bEntrar').onclick=()=>{
   if($('#mClave').value.trim()!==CLAVE_MAESTRA)return toast('Contraseña incorrecta',true);
-  $('#mClave').value='';$('#candado').hidden=true;$('#maestro').hidden=false;fichaEn(true);limpiarFicha();pintarCatalogo();pintarLocalesEntrega();
+  $('#mClave').value='';$('#candado').hidden=true;$('#maestro').hidden=false;fichaEn(true);limpiarFicha();pintarCatalogo();pintarLocalesEntrega();pintarConfig();
 };
 $('#mClave').onkeydown=e=>{if(e.key==='Enter')$('#bEntrar').click()};
 $('#bCerrarM').onclick=cerrarMaestro;
@@ -2907,6 +2934,21 @@ function palabras(r){
   if(modo==='u')return n(r.u,'unidad','unidades');
   return [r.L?n(r.L,'litro','litros'):'',r.kg?n(r.kg,'kilo','kilos'):'',r.sin?n(r.sin,'unidad','unidades'):''].filter(Boolean).join(' y ');
 }
+const CL={fondo:'#F7F3EA',navy:'#0B305B',azul:'#0066CC',naranjo:'#F07A00',gris:'#5A6878',linea:'#DDD5C3'};
+function bandera(c,x,y,w){
+  const h=w*2/3;c.fillStyle='#fff';c.fillRect(x,y,w,h);c.fillStyle='#D52B1E';c.fillRect(x,y+h/2,w,h/2);c.fillStyle='#0039A6';c.fillRect(x,y,h/2,h/2);
+  c.fillStyle='#fff';c.beginPath();for(let k=0;k<10;k++){const r=k%2?h*.055:h*.14,a=-Math.PI/2+k*Math.PI/5;c.lineTo(x+h/4+r*Math.cos(a),y+h/4+r*Math.sin(a))}c.fill();
+  c.strokeStyle=CL.linea;c.lineWidth=2;c.strokeRect(x,y,w,h);
+}
+const campana=()=>(db.config.campana||'').trim();
+function lienzoClaro(W,H){
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  c.fillStyle=CL.fondo;c.fillRect(0,0,W,H);c.fillStyle=CL.navy;c.fillRect(0,0,W,14);c.fillStyle=CL.naranjo;c.fillRect(0,14,W,7);c.fillRect(0,H-14,W,14);
+  c.textAlign='center';c.textBaseline='middle';
+  const t=(txt,y,tam,color,peso,x=W/2,ancho=W-80)=>{c.fillStyle=color;c.textAlign='center';ajustar(c,txt,ancho,tam,peso);c.fillText(txt,x,y)};
+  return {cv,c,t};
+}
+const aBlob=cv=>new Promise(ok=>cv.toBlob(ok,'image/png'));
 function ajustar(c,t,ancho,tam,peso=700){do{c.font=peso+' '+tam+'px system-ui,Roboto,Arial,sans-serif';tam-=2}while(c.measureText(t).width>ancho&&tam>12)}
 function caraTriste(c,x,y,r){
   c.strokeStyle=c.fillStyle='#F07A00';c.lineWidth=r*.13;c.beginPath();c.arc(x,y,r,0,7);c.stroke();
@@ -2921,32 +2963,32 @@ async function generarImagen(formato){
   const soloN=$('#rCat').value==='ordenes', col=soloN?['ordenes','Donaciones recibidas',x=>x]:columnas().find(([k])=>k===$('#rCat').value), lista=col[2](enPeriodo()), titulo=col[1];
   const total=nOrdenes(enPeriodo().filter(d=>elegidos.includes(d.punto))), totalTxt=fmt(total)+(total===1?' donación':' donaciones');
   const datos=elegidos.map(p=>{const x=lista.filter(d=>d.punto===p), n=nOrdenes(x);return [p,soloN?(n?fmt(n)+(n===1?' donación':' donaciones'):''):x.length?palabras(sumar(x)):'']});
-  const tw=formato==='tw', W=tw?1600:1080, H=tw?900:1920, cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  c.fillStyle='#0B305B';c.fillRect(0,0,W,H);c.fillStyle='#F07A00';c.fillRect(0,0,W,16);c.fillRect(0,H-16,W,16);
-  const logo=await imagenLogo();let y=tw?50:150;
-  if(logo){const t=tw?110:180;c.drawImage(logo,tw?50:(W-t)/2,y-10,t*(logo.width/logo.height),t);if(!tw)y+=200}
-  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
-  ajustar(c,'Defensa Civil de Chile · Sede Rancagua',W-(tw?360:100),tw?38:44,600);c.fillText('Defensa Civil de Chile · Sede Rancagua',W/2,y+=20);
-  ajustar(c,titulo,W-100,tw?84:100,800);c.fillText(titulo,W/2,y+=tw?90:130);
-  const sub=(soloN?'Registro ':'Donaciones recibidas ')+($('#ePer').value==='hoy'?'el '+new Date().toLocaleDateString('es-CL'):'a la fecha');
-  c.fillStyle='#BFD6F2';ajustar(c,sub,W-100,tw?32:40,400);c.fillText(sub,W/2,y+=tw?66:100);
-  y+=tw?45:80;
-  const fin=H-(tw?170:300), cols=tw&&datos.length>5?2:1, filas=Math.ceil(datos.length/cols), alto=Math.min(tw?110:170,(fin-y)/filas), ancho=(W-100-(cols-1)*24)/cols;
+  const tw=formato==='tw', W=tw?1600:1080, H=tw?900:1920, {cv,c,t}=lienzoClaro(W,H);
+  const logo=await imagenLogo();let y=tw?55:110;
+  if(logo){const m=tw?120:190,k=m/Math.max(logo.width,logo.height);c.drawImage(logo,tw?50:(W-logo.width*k)/2,y,logo.width*k,logo.height*k);if(!tw)y+=205}
+  const fw=tw?130:150;if(tw)bandera(c,W-50-fw,60,fw);else if(!logo){bandera(c,(W-fw)/2,y,fw);y+=125}
+  t('Defensa Civil de Chile · Sede Rancagua',y+=30,tw?36:44,CL.gris,600,W/2,W-(tw?380:80));
+  if(campana()){y+=tw?58:80;t(campana(),y,tw?50:60,CL.naranjo,800,W/2,W-(tw?380:80))}
+  t(titulo,y+=tw?80:120,tw?80:96,CL.navy,800);
+  t((soloN?'Registro ':'Donaciones recibidas ')+($('#ePer').value==='hoy'?'el '+new Date().toLocaleDateString('es-CL'):'a la fecha'),y+=tw?66:95,tw?30:40,CL.gris,400);
+  y+=tw?40:70;
+  const fin=H-(tw?180:320), cols=tw&&datos.length>4?2:1, filas=Math.ceil(datos.length/cols), alto=Math.min(tw?105:170,(fin-y)/filas), ancho=(W-100-(cols-1)*24)/cols;
   if(!tw)y+=Math.max(0,(fin-y-filas*alto)/2);
   datos.forEach(([p,v],i)=>{
     const x=50+Math.floor(i/filas)*(ancho+24), yy=y+(i%filas)*alto, h=alto*.86, m=yy+h/2;
-    c.fillStyle='#fff';c.fillRect(x,yy,ancho,h);c.fillStyle='#0066CC';c.fillRect(x,yy,14,h);
-    c.textAlign='left';c.fillStyle='#0B305B';ajustar(c,p,ancho*.5,Math.min(48,h*.42));c.fillText(p,x+40,m);
+    c.fillStyle='#fff';c.fillRect(x,yy,ancho,h);c.strokeStyle=CL.linea;c.lineWidth=3;c.strokeRect(x,yy,ancho,h);c.fillStyle=CL.azul;c.fillRect(x,yy,14,h);
+    c.textAlign='left';c.fillStyle=CL.navy;ajustar(c,p,ancho*.5,Math.min(48,h*.42));c.fillText(p,x+40,m);
     c.textAlign='right';
-    if(v){c.fillStyle='#0066CC';ajustar(c,v,ancho*.42,Math.min(58,h*.5),800);c.fillText(v,x+ancho-28,m)}
+    if(v){c.fillStyle=CL.azul;ajustar(c,v,ancho*.42,Math.min(58,h*.5),800);c.fillText(v,x+ancho-28,m)}
     else caraTriste(c,x+ancho-28-h*.32,m,h*.32);
   });
-  c.textAlign='center';c.fillStyle='#fff';const linea='Total registrado: '+totalTxt;ajustar(c,linea,W-100,tw?34:48,700);c.fillText(linea,W/2,H-(tw?135:250));
-  c.fillStyle='#F07A00';ajustar(c,'¡Vamos Chile!',W-100,tw?72:100,800);c.fillText('¡Vamos Chile!',W/2,H-(tw?70:140));
-  const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
+  t('Total registrado: '+totalTxt,H-(tw?140:260),tw?34:48,CL.navy,700);
+  const yv=H-(tw?72:150), av=tw?520:620;t('¡Vamos Chile!',yv,tw?70:96,CL.naranjo,800,W/2,av);
+  const b=tw?110:130, d=c.measureText('¡Vamos Chile!').width/2+40;bandera(c,W/2-d-b,yv-b/3,b);bandera(c,W/2+d,yv-b/3,b);
+  const blob=await aBlob(cv);
   archivoImg=new File([blob],(tw?'twitter-':'historia-')+limpio(titulo).replace(/\W+/g,'-')+'-'+dia(Date.now())+'.png',{type:'image/png'});
   URL.revokeObjectURL($('#vistaImg').src);$('#vistaImg').src=URL.createObjectURL(blob);
-  $('#tuit').value='📦 '+(soloN?titulo:'Donaciones de '+titulo)+(soloN?($('#ePer').value==='hoy'?' hoy':' a la fecha'):($('#ePer').value==='hoy'?' recibidas hoy':' recibidas a la fecha'))+': '+datos.map(([p,v])=>'en '+p+' '+(v||'sin donaciones 😢')).join(', ')+'. Total: '+totalTxt+'. ¡Vamos Chile! 🇨🇱';
+  $('#tuit').value='🇨🇱 '+(campana()?campana()+' · ':'')+(soloN?titulo:'Donaciones de '+titulo)+(soloN?($('#ePer').value==='hoy'?' hoy':' a la fecha'):($('#ePer').value==='hoy'?' recibidas hoy':' recibidas a la fecha'))+': '+datos.map(([p,v])=>'en '+p+' '+(v||'sin donaciones 😢')).join(', ')+'. Total: '+totalTxt+'. ¡Vamos Chile! 🇨🇱';
   contar();$('#rSalida').hidden=false;$('#rSalida').scrollIntoView({behavior:'smooth'});
 }
 function contar(){const n=[...$('#tuit').value].length;$('#tuitN').textContent=n+' caracteres'+(n>270?' · puede exceder el límite de 280 de X: quite locales o acorte el texto':'')+'. En X debe adjuntar la imagen a mano.'}
@@ -2976,36 +3018,91 @@ function dibujarQR(c,texto,x,y,lado){
 let archivoTicket=null;
 async function verTicket(orden){
   const l=activas().filter(d=>d.orden===orden);if(!l.length)return toast('Esa orden no tiene productos vigentes',true);
-  const enlace=enlaceConsulta(orden), W=720, H=430+l.length*48+(enlace?480:60), cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#0B305B';c.fillRect(0,0,W,130);c.fillStyle='#F07A00';c.fillRect(0,130,W,8);
-  c.textAlign='center';c.textBaseline='middle';
-  const t=(txt,y,tam,color,peso)=>{c.fillStyle=color;ajustar(c,txt,W-60,tam,peso);c.fillText(txt,W/2,y)};
-  const logoT=await imagenLogo();if(logoT){const k=90/Math.max(logoT.width,logoT.height);c.drawImage(logoT,16,20,logoT.width*k,logoT.height*k)}
-  t('Defensa Civil de Chile',48,40,'#fff',800);t('Sede Rancagua · Orden de donación',96,28,'#fff',400);
-  t(orden,195,76,'#0B305B',800);
-  t(l[0].punto+' · '+new Date(l[0].ts).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'}),260,26,'#16202C',400);
-  t('Donante: '+l[0].donante+' ('+l[0].edad+')',300,26,'#16202C',400);
-  let y=370;for(const d of l){const p=prodDe(d);t(d.cant+' × '+etiqueta(p)+(describe(p)==='por unidad'?'':' · '+describe(p)),y,28,'#16202C',600);y+=48}
-  if(enlace){t('Escanee para ver su donación y si ya fue entregada',y+14,26,'#0066CC',700);dibujarQR(c,enlace,(W-360)/2,y+40,360);y+=420}
-  t('¡Gracias por ayudar! ¡Vamos Chile!',y+30,32,'#0B305B',800);
-  const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
+  const extra=campana()?50:0, W=720, H=560+extra+l.length*48, {cv,c,t}=lienzoClaro(W,H);
+  bandera(c,30,45,100);bandera(c,W-130,45,100);
+  t('Defensa Civil de Chile',65,38,CL.navy,800,W/2,W-300);t('Sede Rancagua',105,26,CL.gris,400,W/2,W-300);
+  let y=150;if(campana()){t(campana(),y+10,32,CL.naranjo,800);y+=extra}
+  t('Orden de donación N°',y+20,28,CL.gris,400);t(orden,y+90,84,CL.navy,800);
+  t(l[0].punto+' · '+new Date(l[0].ts).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'}),y+160,26,CL.navy,400);
+  t('Donante: '+l[0].donante+' ('+l[0].edad+')',y+200,26,CL.navy,400);
+  y+=265;for(const d of l){const p=prodDe(d);t(d.cant+' × '+etiqueta(p)+(describe(p)==='por unidad'?'':' · '+describe(p)),y,28,CL.navy,600);y+=48}
+  t('¡Gracias por ayudar! ¡Vamos Chile!',y+50,32,CL.naranjo,800);
+  const blob=await aBlob(cv);
   archivoTicket=new File([blob],'orden-'+orden+'.png',{type:'image/png'});
   URL.revokeObjectURL($('#ticketImg').src);$('#ticketImg').src=URL.createObjectURL(blob);
-  $('#ticketAviso').textContent=enlace?(navigator.onLine?'La orden se puede consultar cuando aparezca “Todo subido”.':'Sin internet: la orden se podrá consultar cuando este equipo se conecte.'):'Este ticket no tiene QR: falta publicar la página y conectar la base en línea.';
+  $('#ticketAviso').textContent='Anote el número '+orden+' en el papel con QR que entrega al donante.'+(navigator.onLine?'':' Sin internet: se podrá consultar cuando este equipo se conecte.');
   $('#toast').hidden=true;$('#ticket').hidden=false;
 }
 $('#tBajar').onclick=()=>compartir(archivoTicket);
 $('#tPrint').onclick=()=>print();
 $('#tCerrar').onclick=()=>$('#ticket').hidden=true;
+const sinEnlace=()=>toast('Primero publique la página y conecte la base en línea',true);
 $('#bQR').onclick=async()=>{
-  const enlace=enlaceConsulta('');if(!enlace)return toast('Primero publique la página y conecte la base en línea',true);
-  const cv=document.createElement('canvas');cv.width=1080;cv.height=1500;const c=cv.getContext('2d');
-  c.fillStyle='#0B305B';c.fillRect(0,0,1080,1500);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
-  ajustar(c,'Consulte su donación',980,90,800);c.fillText('Consulte su donación',540,170);
-  ajustar(c,'Escanee e ingrese su número de orden',980,46,400);c.fillText('Escanee e ingrese su número de orden',540,280);
-  dibujarQR(c,enlace,165,380,750);c.fillStyle='#F07A00';ajustar(c,'¡Vamos Chile!',980,90,800);c.fillText('¡Vamos Chile!',540,1270);
-  c.fillStyle='#fff';ajustar(c,'Defensa Civil de Chile · Sede Rancagua',980,42,600);c.fillText('Defensa Civil de Chile · Sede Rancagua',540,1390);
-  cv.toBlob(b=>compartir(new File([b],'qr-consulta-donacion.png',{type:'image/png'})),'image/png');
+  const enlace=enlaceConsulta('');if(!enlace)return sinEnlace();
+  const {cv,c,t}=lienzoClaro(1080,1500);
+  bandera(c,465,60,150);t('Consulte su donación',250,90,CL.navy,800);if(campana())t(campana(),350,54,CL.naranjo,800);
+  t('Escanee e ingrese el número de su papel',440,42,CL.gris,400);
+  dibujarQR(c,enlace,190,500,700);t('¡Vamos Chile!',1310,86,CL.naranjo,800);t('Defensa Civil de Chile · Sede Rancagua',1420,40,CL.navy,600);
+  compartir(new File([await aBlob(cv)],'afiche-consulta.png',{type:'image/png'}));
+};
+$('#bPapel').onclick=async()=>{
+  const enlace=enlaceConsulta('');if(!enlace)return sinEnlace();
+  const {cv,c,t}=lienzoClaro(1240,1754);
+  for(let i=0;i<8;i++){
+    const x=30+(i%2)*595, y=40+Math.floor(i/2)*422, m=x+292;
+    c.setLineDash([12,10]);c.strokeStyle=CL.gris;c.lineWidth=2;c.strokeRect(x,y,585,412);c.setLineDash([]);
+    bandera(c,x+22,y+20,70);t('Defensa Civil de Chile',y+32,28,CL.navy,800,m+30,420);t(campana()||'Sede Rancagua',y+68,24,CL.naranjo,700,m+30,420);
+    dibujarQR(c,enlace,x+20,y+105,240);
+    const d=x+420;t('Consulta tu',y+140,30,CL.navy,800,d,300);t('donación',y+176,30,CL.navy,800,d,300);
+    t('N° de orden:',y+240,26,CL.gris,600,d,300);c.strokeStyle=CL.navy;c.lineWidth=3;c.beginPath();c.moveTo(x+280,y+320);c.lineTo(x+560,y+320);c.stroke();
+    t('Escanea el QR e ingresa tu número',y+375,23,CL.gris,400,m,540);
+  }
+  compartir(new File([await aBlob(cv)],'papeles-con-qr.png',{type:'image/png'}));
+};
+
+/* ---------- Campaña, mapa y faltantes ---------- */
+function guardarConfig(){db.config.upd=Math.max(Date.now(),(db.config.upd||0)+1);db.configPend=true;guardar();pintarConfig();pronto()}
+function enlaceMapa(){
+  if(!location.protocol.startsWith('http'))return '';
+  return new URL('mapa.html',location.href).href;
+}
+function pintarConfig(){
+  if(!$('#maestro').contains(document.activeElement)||document.activeElement.id!=='cNombre')$('#cNombre').value=db.config.campana||'';
+  $('#dlFalta').innerHTML=[...new Set([...Object.values(PRODUCTOS).flat(),...vivos().map(([,p])=>p.nombre).filter(Boolean)])].map(x=>`<option value="${esc(x)}">`).join('');
+  const sel=$('#nPunto').value;
+  $('#nPunto').innerHTML='<option value="">Todos los puntos</option>'+locales().map(p=>`<option>${esc(p)}</option>`).join('');$('#nPunto').value=sel;
+  $('#pLista').innerHTML=Object.entries(db.config.lugares).map(([n,l])=>`<div class="item"><div><b>${esc(n)}</b><small>${esc(l.dir||'')} ${l.lat}, ${l.lng}</small></div><button data-quitarp="${esc(n)}">Quitar</button></div>`).join('')||'<p class="note">Aún no hay puntos en el mapa.</p>';
+  $('#nLista').innerHTML=db.config.faltan.map(f=>`<div class="item"><div><b>Nos faltan ${fmt(f.cantidad)} ${esc(f.unidad)} de ${esc(f.producto)}</b><small>${esc(f.punto||'Todos los puntos')}</small></div><button data-quitarf="${esc(f.id)}">Ya no falta</button></div>`).join('')||'<p class="note">No hay faltantes publicados.</p>';
+  $('#mapaUrl').textContent=enlaceMapa()||'Disponible cuando la página esté publicada.';
+}
+$('#bCampana').onclick=()=>{db.config.campana=$('#cNombre').value.trim();guardarConfig();toast('Nombre de campaña guardado')};
+$('#pNombre').onchange=e=>{const l=db.config.lugares[e.target.value.trim()];if(l){$('#pDir').value=l.dir||'';$('#pCoord').value=l.lat+', '+l.lng}};
+$('#bUbicar').onclick=()=>{
+  if(!navigator.geolocation)return toast('Este equipo no entrega ubicación',true);
+  toast('Buscando ubicación…');
+  navigator.geolocation.getCurrentPosition(p=>$('#pCoord').value=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5),()=>toast('No se pudo obtener la ubicación. Pegue las coordenadas.',true),{enableHighAccuracy:true,timeout:15000});
+};
+$('#bPunto').onclick=()=>{
+  let n=$('#pNombre').value.trim().replace(/\s+/g,' ');n=locales().find(p=>p.toLowerCase()===n.toLowerCase())||n;
+  const m=$('#pCoord').value.trim().match(/^\(?\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*\)?$/);
+  if(!n)return toast('Indique el punto de acopio',true);
+  if(!m||Math.abs(m[1])>90||Math.abs(m[2])>180)return toast('Coordenadas no válidas. Ejemplo: -34.17020, -70.74065',true);
+  db.config.lugares[n]={lat:Number(m[1]),lng:Number(m[2]),dir:$('#pDir').value.trim()};
+  db.puntos[n]??={pend:true};['#pNombre','#pDir','#pCoord'].forEach(x=>$(x).value='');guardarConfig();toast('Punto publicado en el mapa');
+};
+$('#pLista').onclick=e=>{const n=e.target.dataset.quitarp;if(n&&confirm('¿Quitar '+n+' del mapa? Las donaciones se conservan.')){delete db.config.lugares[n];guardarConfig()}};
+$('#bFalta').onclick=()=>{
+  const producto=$('#nProd').value.trim(), cantidad=num($('#nCant').value);
+  if(!producto||!(cantidad>0))return toast('Indique el producto y cuánto falta',true);
+  db.config.faltan.push({id:nuevoId(),producto,cantidad,unidad:$('#nUni').value,punto:$('#nPunto').value});
+  $('#nProd').value=$('#nCant').value='';guardarConfig();toast('Publicado en el mapa');
+};
+$('#nLista').onclick=e=>{const id=e.target.dataset.quitarf;if(id){db.config.faltan=db.config.faltan.filter(f=>f.id!==id);guardarConfig()}};
+$('#bCompMapa').onclick=async()=>{
+  const url=enlaceMapa();if(!url)return sinEnlace();
+  const text='🇨🇱 '+(campana()?campana()+': ':'')+'revisa dónde donar y qué nos falta. ¡Vamos Chile!';
+  if(navigator.share){try{await navigator.share({title:'Puntos de acopio',text,url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('Enlace copiado')}catch(e){prompt('Copie el enlace',url)}
 };
 
 /* ---------- Navegación ---------- */
@@ -3105,7 +3202,7 @@ $('#bBorrar').onclick=()=>{if(confirm('¿Borrar TODAS las donaciones de este tel
 
 /* ---------- Sincronización ---------- */
 let sincronizando=false,falla='',espera;
-const nPend=()=>db.donaciones.filter(d=>d.pend).length+Object.values(db.catalogo).filter(p=>p.pend).length+Object.values(db.puntos).filter(p=>p.pend).length;
+const nPend=()=>db.donaciones.filter(d=>d.pend).length+Object.values(db.catalogo).filter(p=>p.pend).length+Object.values(db.puntos).filter(p=>p.pend).length+(db.configPend?1:0);
 function pintarEstado(){
   const e=$('#estado'),n=nPend();let t,c='';
   if(!db.url){t='Solo en este teléfono (sin base en línea)'}
@@ -3124,16 +3221,19 @@ async function sincronizar(){
     const dons=db.donaciones.filter(d=>d.pend).slice(0,100);
     const prods=Object.entries(db.catalogo).filter(([,p])=>p.pend).slice(0,100);
     const pts=Object.keys(db.puntos).filter(k=>db.puntos[k].pend);
+    const conf=db.configPend?db.config:null, confUpd=db.config.upd;
     const marca=d=>!!d.anulado+'|'+(d.ets||0);
     const enviado={d:dons.map(d=>[d.id,marca(d)]),p:prods.map(([c,p])=>[c,p.upd])};
     const ctl=new AbortController(),reloj=setTimeout(()=>ctl.abort(),45000);
     // text/plain evita la verificación previa (CORS) que Apps Script no responde
     const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ctl.signal,
-      body:JSON.stringify({clave:db.clave,equipo:db.equipo,desde:db.rev,puntos:pts,donaciones:dons,productos:prods.map(([codigo,p])=>({...p,codigo}))})});
+      body:JSON.stringify({clave:db.clave,equipo:db.equipo,config:conf,desde:db.rev,puntos:pts,donaciones:dons,productos:prods.map(([codigo,p])=>({...p,codigo}))})});
     const r=await res.json();clearTimeout(reloj);
     if(!r.ok)throw new Error(r.error||'error');
     if(url!==db.url)return;
-    if(r.v!==4)throw new Error('version');
+    if(r.v!==5)throw new Error('version');
+    if(conf&&db.config.upd===confUpd)db.configPend=false;
+    if(r.config&&r.config.upd>db.config.upd){db.config={campana:'',faltan:[],...r.config,lugares:r.config.lugares||{}};db.configPend=false}
     if(r.prefijo)db.prefijo=r.prefijo;
     for(const k of pts)delete db.puntos[k].pend;
     for(const k of r.puntos)db.puntos[k]??={};
@@ -3148,6 +3248,8 @@ async function sincronizar(){
     if(!$('#v-reg').hidden&&!$('#trabajo').hidden)pintarUltimos();
     if(!$('#v-cat').hidden)pintarCatalogo();
     if(enMaestro&&!['SELECT','INPUT'].includes(document.activeElement.tagName))pintarLocalesEntrega();
+    if(enMaestro&&!['SELECT','INPUT'].includes(document.activeElement.tagName))pintarConfig();
+    if(!$('#trabajo').hidden)pintarNumero();
     if(!$('#v-est').hidden&&document.activeElement.tagName!=='SELECT')pintarEst();
   }catch(e){falla=e.message==='clave'?'Clave incorrecta':e.message==='version'?'Falta actualizar Code.gs en Google':'No se pudo conectar'}
   finally{sincronizando=false;pintarEstado();if(mas)pronto()}
@@ -3160,7 +3262,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincroniza
 $('#bConectar').onclick=()=>{
   const url=$('#sUrl').value.trim(),clave=$('#sClave').value.trim();
   if(url&&!URL_OK.test(url))return toast('La dirección debe ser la de Google y terminar en /exec',true);
-  if(url!==db.url){db.rev=0;db.prefijo=0;db.donaciones.forEach(d=>d.pend=true);Object.values(db.catalogo).forEach(p=>p.pend=true);Object.values(db.puntos).forEach(p=>p.pend=true)}
+  if(url!==db.url){db.rev=0;db.prefijo=0;db.configPend=db.config.upd>0;db.donaciones.forEach(d=>d.pend=true);Object.values(db.catalogo).forEach(p=>p.pend=true);Object.values(db.puntos).forEach(p=>p.pend=true)}
   db.url=url;db.clave=clave;falla='';
   if(guardar()){toast('Configuración guardada');sincronizar()}
 };
